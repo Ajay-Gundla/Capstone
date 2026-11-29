@@ -1,47 +1,10 @@
 
-import { useEffect, useState } from 'react'
-import axios from 'axios'
+import { useStudentProblems } from '../context/StudentProblemsContext'
 import { submissions } from '../data/submissions'
 import './LearningPath.css'
 
 function LearningPath() {
-  const [problems, setProblems] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    const fetchProblems = async () => {
-      try {
-        const token = localStorage.getItem('token')
-
-        const response = await axios.get(
-          'http://localhost:5001/api/problems',
-          {
-            headers: {
-              Authorization: `Bearer ${token}`
-            }
-          }
-        )
-
-        const receivedProblems = Array.isArray(response.data)
-          ? response.data
-          : response.data.problems || []
-
-        const publishedProblems = receivedProblems.filter(
-          (problem) =>
-            String(problem.status || '').toLowerCase() !== 'draft'
-        )
-
-        setProblems(publishedProblems)
-      } catch (err) {
-        setError('Failed to load your learning path.')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchProblems()
-  }, [])
+  const { problems, loading, error } = useStudentProblems()
 
   // Find accepted submissions.
   const solvedProblems = new Set(
