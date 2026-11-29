@@ -1,99 +1,17 @@
 
-import { useEffect, useState } from 'react'
-import axios from 'axios'
+import { useState } from 'react'
+import { useStudentProblems } from '../context/StudentProblemsContext'
 import { submissions } from '../data/submissions'
 import './ProblemList.css'
 
 function ProblemList({ onSelectProblem }) {
-  const [problems, setProblems] = useState([])
+  const { problems, loading, error } = useStudentProblems()
   const [search, setSearch] = useState('')
   const [difficulty, setDifficulty] = useState('All')
   const [status, setStatus] = useState('All')
   const [topic, setTopic] = useState('All')
   const [sortBy, setSortBy] = useState('title-asc')
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [selectedProblem, setSelectedProblem] = useState(null)
-
-  // Normalize problem data received from the backend.
-  const formatProblem = (problem) => {
-    const examples = Array.isArray(problem.examples)
-      ? problem.examples
-      : []
-
-    const firstExample = examples[0] || {}
-
-    return {
-      ...problem,
-
-      tags: Array.isArray(problem.tags)
-        ? problem.tags
-        : [],
-
-      examples,
-
-      inputFormat:
-        problem.inputFormat ||
-        problem.input_format ||
-        '',
-
-      outputFormat:
-        problem.outputFormat ||
-        problem.output_format ||
-        '',
-
-      exampleInput:
-        problem.exampleInput ||
-        firstExample.input ||
-        '',
-
-      exampleOutput:
-        problem.exampleOutput ||
-        firstExample.expected_output ||
-        firstExample.expectedOutput ||
-        ''
-    }
-  }
-
-  // Fetch published problems from API.
-  useEffect(() => {
-    const fetchProblems = async () => {
-      try {
-        const token = localStorage.getItem('token')
-
-        const response = await axios.get(
-          'http://localhost:5001/api/problems',
-          {
-            headers: {
-              Authorization: `Bearer ${token}`
-            }
-          }
-        )
-
-        const receivedProblems = Array.isArray(response.data)
-          ? response.data
-          : response.data.problems || []
-
-        const formattedProblems = receivedProblems.map(formatProblem)
-
-        const publishedProblems = formattedProblems.filter(
-          (problem) =>
-            String(problem.status || '').toLowerCase() !== 'draft'
-        )
-
-        console.log('Student API problems:', publishedProblems)
-
-        setProblems(publishedProblems)
-      } catch (err) {
-        console.error('Failed to fetch problems:', err)
-        setError('Failed to load problems. Please try again.')
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchProblems()
-  }, [])
 
   // Identify solved problems.
   const solvedProblems = new Set(

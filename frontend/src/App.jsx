@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { StudentProblemsProvider } from './context/StudentProblemsContext'
 import Navbar from './components/Navbar'
 import StudentWorkspace from './pages/StudentWorkspace'
 import Login from './pages/Login'
@@ -47,6 +48,7 @@ function App() {
   }
 
   return (
+    <StudentProblemsProvider enabled={user.role === 'student'}>
     <>
       <Navbar
         activePage={activePage}
@@ -127,6 +129,7 @@ function App() {
         <SubmissionHistory />
       )}
     </>
+    </StudentProblemsProvider>
   )
 }
 
