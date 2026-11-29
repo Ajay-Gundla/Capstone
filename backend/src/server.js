@@ -1,9 +1,13 @@
 require("dotenv").config();
 
-const express = require("express");
-const cors = require("cors");
-
-const aiRoutes = require("./ai/ai.routes");
+const express = require('express')
+const cors = require('cors')
+const pool = require('./db')
+const authRoutes = require('./routes/auth')
+const authenticateToken = require('./middleware/auth')
+const problemRoutes = require('./routes/problems')
+const aiRoutes = require('./src/ai/ai.routes')
+const authorizeRole = require('./middleware/authorizeRole')
 
 const app = express();
 
