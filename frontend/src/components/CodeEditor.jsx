@@ -12,7 +12,7 @@ if __name__ == "__main__":
     solution()`,
 
   javascript: `function solution() {
-    
+
 }
 
 solution();`,
@@ -21,7 +21,7 @@ solution();`,
 using namespace std;
 
 int main() {
-    
+
     return 0;
 }`,
 
@@ -29,7 +29,7 @@ int main() {
 
 public class Main {
     public static void main(String[] args) {
-        
+
     }
 }`
 }
@@ -46,13 +46,25 @@ function CodeEditor({
   onRun,
   onSubmit,
   isRunning = false,
-  isSubmitting = false
+  isSubmitting = false,
+
+  // AI feature callbacks
+  onExplain,
+  onDebug,
+  onHint,
+  onReview,
+  onOptimize,
+
+  // AI loading states
+  isExplaining = false,
+  isDebugging = false,
+  isHinting = false,
+  isReviewing = false,
+  isOptimizing = false
 }) {
   const storageKey = `algopilot_code_${problemSlug || 'default'}`
 
   const [language, setLanguage] = useState('python')
-
-  // Each language maintains its own code.
   const [drafts, setDrafts] = useState(starterCodes)
 
   const [lastSaved, setLastSaved] = useState('')
@@ -63,7 +75,14 @@ function CodeEditor({
 
   const code = drafts[language] ?? starterCodes[language]
 
-  // Load previously saved drafts.
+  const isAnyAILoading =
+    isExplaining ||
+    isDebugging ||
+    isHinting ||
+    isReviewing ||
+    isOptimizing
+
+  // Load saved drafts
   useEffect(() => {
     setIsLoaded(false)
 
@@ -78,7 +97,6 @@ function CodeEditor({
           ...(saved.drafts || {})
         }
 
-        // Support drafts saved by the previous editor version.
         if (saved.code && saved.language) {
           savedDrafts[saved.language] = saved.code
         }
@@ -104,7 +122,7 @@ function CodeEditor({
     setIsLoaded(true)
   }, [storageKey])
 
-  // Automatically save drafts for every language.
+  // Autosave drafts
   useEffect(() => {
     if (!isLoaded) return
 
@@ -122,7 +140,7 @@ function CodeEditor({
     }
   }, [storageKey, drafts, language, lastSaved, isLoaded])
 
-  // Close fullscreen using Escape.
+  // Close fullscreen with Escape
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
@@ -137,9 +155,8 @@ function CodeEditor({
     }
   }, [])
 
-  // Update code without affecting other languages.
   const handleCodeChange = (value) => {
-    setDrafts((previous) => ({
+    setDrafts(previous => ({
       ...previous,
       [language]: value || ''
     }))
@@ -147,13 +164,11 @@ function CodeEditor({
     setIsSaved(false)
   }
 
-  // Change language and restore its previous draft.
   const handleLanguageChange = (newLanguage) => {
     setLanguage(newLanguage)
     setIsSaved(false)
   }
 
-  // Manually save the current draft.
   const handleSaveDraft = () => {
     const savedAt = new Date().toLocaleString()
 
@@ -170,9 +185,8 @@ function CodeEditor({
     setIsSaved(true)
   }
 
-  // Reset current language code.
   const handleReset = () => {
-    setDrafts((previous) => ({
+    setDrafts(previous => ({
       ...previous,
       [language]: starterCodes[language]
     }))
@@ -180,9 +194,8 @@ function CodeEditor({
     setIsSaved(false)
   }
 
-  // Restore the original starter template.
   const handleRestoreStarter = () => {
-    setDrafts((previous) => ({
+    setDrafts(previous => ({
       ...previous,
       [language]: starterCodes[language]
     }))
@@ -200,28 +213,29 @@ function CodeEditor({
   }
 
   const increaseFontSize = () => {
-    setFontSize((size) => Math.min(size + 1, 24))
+    setFontSize(size => Math.min(size + 1, 24))
   }
 
   const decreaseFontSize = () => {
-    setFontSize((size) => Math.max(size - 1, 10))
+    setFontSize(size => Math.max(size - 1, 10))
   }
 
-  const resetFontSize = () => {
-    setFontSize(14)
+  const handleAIAction = (callback) => {
+    if (!code.trim() || isAnyAILoading) return
+    callback?.({ code, language })
   }
 
   return (
     <div className={`code-editor ${isFullscreen ? 'fullscreen-mode' : ''}`}>
 
-      {/* Editor Toolbar */}
+      {/* Main Toolbar */}
       <div className="editor-toolbar">
 
         <select
           value={language}
-          onChange={(e) => handleLanguageChange(e.target.value)}
+          onChange={event => handleLanguageChange(event.target.value)}
         >
-          {languages.map((item) => (
+          {languages.map(item => (
             <option key={item.value} value={item.value}>
               {item.label}
             </option>
@@ -230,21 +244,18 @@ function CodeEditor({
 
         <div className="editor-actions">
 
-          {/* Font Size */}
           <div className="font-controls">
             <button
               type="button"
               onClick={decreaseFontSize}
               disabled={fontSize <= 10}
-              title="Decrease font size"
             >
               −
             </button>
 
             <button
               type="button"
-              onClick={resetFontSize}
-              title="Reset font size"
+              onClick={() => setFontSize(14)}
             >
               {fontSize}px
             </button>
@@ -253,22 +264,19 @@ function CodeEditor({
               type="button"
               onClick={increaseFontSize}
               disabled={fontSize >= 24}
-              title="Increase font size"
             >
               +
             </button>
           </div>
 
-          {/* Fullscreen */}
           <button
             type="button"
             className="fullscreen-button"
-            onClick={() => setIsFullscreen((previous) => !previous)}
+            onClick={() => setIsFullscreen(previous => !previous)}
           >
             {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
           </button>
 
-          {/* Reset */}
           <button
             type="button"
             className="reset-button"
@@ -277,7 +285,6 @@ function CodeEditor({
             Reset Code
           </button>
 
-          {/* Save */}
           <button
             type="button"
             className="save-draft-button"
@@ -286,7 +293,6 @@ function CodeEditor({
             Save Draft
           </button>
 
-          {/* Run */}
           <button
             type="button"
             className="run-button"
@@ -296,7 +302,6 @@ function CodeEditor({
             {isRunning ? 'Running...' : 'Run Code'}
           </button>
 
-          {/* Submit */}
           <button
             type="button"
             className="submit-button"
@@ -309,9 +314,64 @@ function CodeEditor({
         </div>
       </div>
 
+      {/* AI Feature Toolbar */}
+      <div className="ai-editor-actions">
+
+        {onExplain && (
+          <button
+            type="button"
+            onClick={() => handleAIAction(onExplain)}
+            disabled={isAnyAILoading || !code.trim()}
+          >
+            {isExplaining ? 'Explaining...' : 'Explain Code'}
+          </button>
+        )}
+
+        {onDebug && (
+          <button
+            type="button"
+            onClick={() => handleAIAction(onDebug)}
+            disabled={isAnyAILoading || !code.trim()}
+          >
+            {isDebugging ? 'Debugging...' : 'Debug Code'}
+          </button>
+        )}
+
+        {onHint && (
+          <button
+            type="button"
+            onClick={() => handleAIAction(onHint)}
+            disabled={isAnyAILoading || !code.trim()}
+          >
+            {isHinting ? 'Generating Hint...' : 'DSA Hint'}
+          </button>
+        )}
+
+        {onReview && (
+          <button
+            type="button"
+            onClick={() => handleAIAction(onReview)}
+            disabled={isAnyAILoading || !code.trim()}
+          >
+            {isReviewing ? 'Reviewing...' : 'Code Review'}
+          </button>
+        )}
+
+        {onOptimize && (
+          <button
+            type="button"
+            onClick={() => handleAIAction(onOptimize)}
+            disabled={isAnyAILoading || !code.trim()}
+          >
+            {isOptimizing ? 'Optimizing...' : 'Optimize Code'}
+          </button>
+        )}
+
+      </div>
+
       {/* Monaco Editor */}
       <Editor
-        height={isFullscreen ? 'calc(100vh - 120px)' : '500px'}
+        height={isFullscreen ? 'calc(100vh - 160px)' : '500px'}
         language={language}
         theme="vs-dark"
         value={code}
@@ -323,9 +383,7 @@ function CodeEditor({
           scrollBeyondLastLine: false,
           tabSize: 4,
           wordWrap: 'on',
-          padding: {
-            top: 12
-          },
+          padding: { top: 12 },
           suggestOnTriggerCharacters: true,
           quickSuggestions: true
         }}
@@ -356,6 +414,7 @@ function CodeEditor({
         </button>
 
       </div>
+
     </div>
   )
 }
