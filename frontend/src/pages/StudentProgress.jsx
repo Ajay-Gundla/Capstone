@@ -1,46 +1,14 @@
 
-import { useEffect, useState } from 'react'
-import axios from 'axios'
+import { useStudentProblems } from '../context/StudentProblemsContext'
 import './StudentProgress.css'
 import { submissions } from '../data/submissions'
 
 function StudentProgress({ onViewAllSubmissions }) {
-  const [problems, setProblems] = useState([])
-  const [loadingProblems, setLoadingProblems] = useState(true)
+  const {
+  problems,
+  loading: loadingProblems
+} = useStudentProblems()
 
-  useEffect(() => {
-    const fetchProblems = async () => {
-      try {
-        const token = localStorage.getItem('token')
-
-        const response = await axios.get(
-          'http://localhost:5001/api/problems',
-          {
-            headers: {
-              Authorization: `Bearer ${token}`
-            }
-          }
-        )
-
-        const receivedProblems = Array.isArray(response.data)
-          ? response.data
-          : response.data.problems || []
-
-        const publishedProblems = receivedProblems.filter(
-          (problem) =>
-            String(problem.status || '').toLowerCase() !== 'draft'
-        )
-
-        setProblems(publishedProblems)
-      } catch (error) {
-        console.error('Failed to load dashboard problems:', error)
-      } finally {
-        setLoadingProblems(false)
-      }
-    }
-
-    fetchProblems()
-  }, [])
 
   // Accepted submissions.
   const acceptedSubmissions = submissions.filter(
