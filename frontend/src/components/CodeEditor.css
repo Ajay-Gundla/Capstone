@@ -1,4 +1,6 @@
 
+/* Main Code Editor */
+
 .code-editor {
   background: #171717;
   border: 1px solid #333;
@@ -6,7 +8,10 @@
   overflow: hidden;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
   width: 100%;
+  box-sizing: border-box;
 }
+
+/* Main Editor Toolbar */
 
 .editor-toolbar {
   min-height: 58px;
@@ -37,6 +42,8 @@
   border-color: #737373;
   box-shadow: 0 0 0 2px rgba(115, 115, 115, 0.15);
 }
+
+/* Main Editor Actions */
 
 .editor-actions {
   display: flex;
@@ -110,7 +117,7 @@
   background: #e5e5e5 !important;
 }
 
-/* Font size controls */
+/* Font Size Controls */
 
 .font-controls {
   display: flex;
@@ -148,7 +155,47 @@
   font-size: 11px;
 }
 
-/* Draft information */
+/* AI Feature Toolbar */
+
+.ai-editor-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #fafafa;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.ai-editor-actions button {
+  padding: 10px 15px;
+  border: 1px solid #345eea;
+  border-radius: 6px;
+  background: #fff;
+  color: #345eea;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease, color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.ai-editor-actions button:hover:not(:disabled) {
+  background: #345eea;
+  color: #fff;
+}
+
+.ai-editor-actions button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.ai-editor-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Draft Information */
 
 .draft-save-info {
   display: flex;
@@ -184,7 +231,7 @@
   background: #e5e5e5;
 }
 
-/* Fullscreen editor */
+/* Fullscreen Editor */
 
 .code-editor.fullscreen-mode {
   position: fixed;
@@ -199,16 +246,17 @@
 }
 
 .code-editor.fullscreen-mode .editor-toolbar,
+.code-editor.fullscreen-mode .ai-editor-actions,
 .code-editor.fullscreen-mode .draft-save-info {
   flex-shrink: 0;
 }
 
-.code-editor.fullscreen-mode > section {
-  flex: 1;
-  min-height: 0;
+.code-editor.fullscreen-mode .ai-editor-actions {
+  max-height: 100px;
+  overflow-y: auto;
 }
 
-/* Responsive layout */
+/* Responsive Layout */
 
 @media (max-width: 900px) {
   .editor-toolbar {
@@ -220,6 +268,10 @@
     width: 100%;
     justify-content: flex-start;
     margin-left: 0;
+  }
+
+  .ai-editor-actions {
+    gap: 8px;
   }
 }
 
@@ -238,6 +290,16 @@
     font-size: 11px;
   }
 
+  .ai-editor-actions {
+    padding: 10px;
+  }
+
+  .ai-editor-actions button {
+    flex: 1 1 130px;
+    padding: 9px 10px;
+    font-size: 11px;
+  }
+
   .draft-save-info {
     gap: 8px;
     padding: 10px;
@@ -250,9 +312,5 @@
   .code-editor.fullscreen-mode .editor-toolbar {
     max-height: 38vh;
     overflow-y: auto;
-  }
-
-  .code-editor.fullscreen-mode .editor-actions {
-    flex-wrap: wrap;
   }
 }
