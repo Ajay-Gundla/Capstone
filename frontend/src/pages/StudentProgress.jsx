@@ -1,16 +1,18 @@
 
 import { useStudentProblems } from '../context/StudentProblemsContext'
 import './StudentProgress.css'
-import { submissions } from '../data/submissions'
 
 function StudentProgress({ onViewAllSubmissions }) {
   const {
-  problems,
-  loading: loadingProblems
-} = useStudentProblems()
+    problems,
+    loading: loadingProblems,
+    progress,
+    progressLoading
+  } = useStudentProblems()
 
+  const submissions = progress.submissions || []
+  const solvedProblemIds = new Set(progress.solvedProblemIds || [])
 
-  // Accepted submissions.
   const acceptedSubmissions = submissions.filter(
     (submission) => submission.verdict === 'Accepted'
   )
@@ -23,21 +25,7 @@ function StudentProgress({ onViewAllSubmissions }) {
         (acceptedSubmissions.length / totalSubmissions) * 100
       )
 
-  // Match accepted submissions with published problems.
-  const publishedProblemTitles = new Set(
-    problems.map((problem) => problem.title)
-  )
-
-  const validAcceptedSubmissions = acceptedSubmissions.filter(
-    (submission) =>
-      publishedProblemTitles.has(submission.problem)
-  )
-
-  const uniqueSolvedProblems = new Set(
-    validAcceptedSubmissions.map(
-      (submission) => submission.problem
-    )
-  ).size
+  const uniqueSolvedProblems = solvedProblemIds.size
 
   // Difficulty calculations.
   const difficultyLevels = ['Easy', 'Medium', 'Hard']
@@ -49,21 +37,13 @@ function StudentProgress({ onViewAllSubmissions }) {
         level.toLowerCase()
     )
 
-    const titlesAtLevel = new Set(
-      problemsAtLevel.map((problem) => problem.title)
-    )
-
-    const solvedProblems = new Set(
-      validAcceptedSubmissions
-        .filter((submission) =>
-          titlesAtLevel.has(submission.problem)
-        )
-        .map((submission) => submission.problem)
-    )
+    const solvedCount = problemsAtLevel.filter(
+      (problem) => solvedProblemIds.has(problem.id)
+    ).length
 
     return {
       name: level,
-      solved: solvedProblems.size,
+      solved: solvedCount,
       total: problemsAtLevel.length
     }
   })
@@ -110,19 +90,21 @@ function StudentProgress({ onViewAllSubmissions }) {
   const stats = [
     {
       label: 'Problems Solved',
-      value: loadingProblems ? '...' : uniqueSolvedProblems
+      value: loadingProblems || progressLoading
+        ? '...'
+        : uniqueSolvedProblems
     },
     {
       label: 'Total Submissions',
-      value: totalSubmissions
+      value: progressLoading ? '...' : totalSubmissions
     },
     {
       label: 'Acceptance Rate',
-      value: `${acceptanceRate}%`
+      value: progressLoading ? '...' : `${acceptanceRate}%`
     },
     {
       label: 'Current Streak',
-      value: `${currentStreak} days`
+      value: progressLoading ? '...' : `${currentStreak} days`
     }
   ]
 
@@ -223,7 +205,7 @@ function StudentProgress({ onViewAllSubmissions }) {
             <div className="difficulty-info">
               <strong>{item.name}</strong>
               <span>
-                {loadingProblems
+                {loadingProblems || progressLoading
                   ? 'Loading...'
                   : `${item.solved} / ${item.total} solved`}
               </span>
@@ -234,7 +216,9 @@ function StudentProgress({ onViewAllSubmissions }) {
                 className="progress-fill"
                 style={{
                   width:
-                    !loadingProblems && item.total > 0
+                    !loadingProblems &&
+                    !progressLoading &&
+                    item.total > 0
                       ? `${Math.min(
                           (item.solved / item.total) * 100,
                           100
@@ -256,7 +240,7 @@ function StudentProgress({ onViewAllSubmissions }) {
           </div>
 
           <span className="activity-total">
-            {totalContributions} contributions
+            {progressLoading ? '...' : totalContributions} contributions
           </span>
         </div>
 
@@ -316,7 +300,9 @@ function StudentProgress({ onViewAllSubmissions }) {
         </div>
 
         <div className="recent-activity-list">
-          {recentActivity.length === 0 ? (
+          {progressLoading ? (
+            <p className="no-attempts">Loading submissions...</p>
+          ) : recentActivity.length === 0 ? (
             <p className="no-attempts">
               No submissions yet. Start solving problems!
             </p>
@@ -333,7 +319,9 @@ function StudentProgress({ onViewAllSubmissions }) {
 
                 <div className="recent-activity-details">
                   <h3>{item.problem}</h3>
-                  <p>{item.language} · {item.date}</p>
+                  <p>
+                    {item.language} · {new Date(item.date).toLocaleString('en-IN')}
+                  </p>
                 </div>
 
                 <span

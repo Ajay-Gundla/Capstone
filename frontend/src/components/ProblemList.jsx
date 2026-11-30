@@ -1,11 +1,20 @@
 
 import { useState } from 'react'
 import { useStudentProblems } from '../context/StudentProblemsContext'
-import { submissions } from '../data/submissions'
 import './ProblemList.css'
 
 function ProblemList({ onSelectProblem }) {
-  const { problems, loading, error } = useStudentProblems()
+  const {
+    problems,
+    loading,
+    error,
+    progress,
+    progressLoading
+  } = useStudentProblems()
+
+  const submissions = progress.submissions || []
+  const solvedProblems = new Set(progress.solvedProblemIds || [])
+
   const [search, setSearch] = useState('')
   const [difficulty, setDifficulty] = useState('All')
   const [status, setStatus] = useState('All')
@@ -13,18 +22,11 @@ function ProblemList({ onSelectProblem }) {
   const [sortBy, setSortBy] = useState('title-asc')
   const [selectedProblem, setSelectedProblem] = useState(null)
 
-  // Identify solved problems.
-  const solvedProblems = new Set(
-    submissions
-      .filter((submission) => submission.verdict === 'Accepted')
-      .map((submission) => submission.problem)
-  )
-
   // Overall completion statistics.
   const totalProblems = problems.length
 
   const solvedCount = problems.filter(
-    (problem) => solvedProblems.has(problem.title)
+    (problem) => solvedProblems.has(problem.id)
   ).length
 
   const unsolvedCount = totalProblems - solvedCount
@@ -35,9 +37,9 @@ function ProblemList({ onSelectProblem }) {
       : Math.round((solvedCount / totalProblems) * 100)
 
   // Submission statistics for each problem.
-  const getProblemStats = (problemTitle) => {
+  const getProblemStats = (problemId) => {
     const problemSubmissions = submissions.filter(
-      (submission) => submission.problem === problemTitle
+      (submission) => submission.problem_id === problemId
     )
 
     const totalSubmissions = problemSubmissions.length
@@ -68,11 +70,13 @@ function ProblemList({ onSelectProblem }) {
 
   const difficultyStats = ['Easy', 'Medium', 'Hard'].map((level) => {
     const levelProblems = problems.filter(
-      (problem) => problem.difficulty === level
+      (problem) =>
+        (problem.difficulty || 'Easy').toLowerCase() ===
+        level.toLowerCase()
     )
 
     const levelSolved = levelProblems.filter(
-      (problem) => solvedProblems.has(problem.title)
+      (problem) => solvedProblems.has(problem.id)
     ).length
 
     const levelTotal = levelProblems.length
@@ -101,7 +105,7 @@ function ProblemList({ onSelectProblem }) {
   const practicedTopics = new Set(
     submissions.flatMap((submission) => {
       const matchingProblem = problems.find(
-        (problem) => problem.title === submission.problem
+        (problem) => problem.id === submission.problem_id
       )
 
       return matchingProblem && Array.isArray(matchingProblem.tags)
@@ -112,7 +116,7 @@ function ProblemList({ onSelectProblem }) {
 
   // Recommend unsolved problems.
   const recommendedProblems = [...problems]
-    .filter((problem) => !solvedProblems.has(problem.title))
+    .filter((problem) => !solvedProblems.has(problem.id))
     .sort((a, b) => {
       const aTags = Array.isArray(a.tags) ? a.tags : []
       const bTags = Array.isArray(b.tags) ? b.tags : []
@@ -150,7 +154,7 @@ function ProblemList({ onSelectProblem }) {
     const matchesDifficulty =
       difficulty === 'All' || problem.difficulty === difficulty
 
-    const isSolved = solvedProblems.has(problem.title)
+    const isSolved = solvedProblems.has(problem.id)
 
     const matchesStatus =
       status === 'All' ||
@@ -208,6 +212,14 @@ function ProblemList({ onSelectProblem }) {
     return (
       <div className="problem-section">
         <p>{error}</p>
+      </div>
+    )
+  }
+
+  if (progressLoading) {
+    return (
+      <div className="problem-section">
+        <p>Loading your progress...</p>
       </div>
     )
   }
@@ -275,7 +287,7 @@ function ProblemList({ onSelectProblem }) {
         {recommendedProblems.length > 0 ? (
           <div className="recommended-grid">
             {recommendedProblems.map((problem) => {
-              const stats = getProblemStats(problem.title)
+              const stats = getProblemStats(problem.id)
 
               const hasTopicMatch =
                 Array.isArray(problem.tags) &&
@@ -408,8 +420,8 @@ function ProblemList({ onSelectProblem }) {
       {/* Problem List */}
       <div className="student-problem-list">
         {sortedProblems.map((problem) => {
-          const isSolved = solvedProblems.has(problem.title)
-          const stats = getProblemStats(problem.title)
+          const isSolved = solvedProblems.has(problem.id)
+          const stats = getProblemStats(problem.id)
 
           return (
             <div className="student-problem-card" key={problem.id}>
@@ -563,13 +575,9 @@ function ProblemList({ onSelectProblem }) {
 
             <button
               type="button"
-              className="modal-solve-button"
               onClick={() => {
-                const slug =
-                  selectedProblem.slug || selectedProblem.id
-
+                onSelectProblem(selectedProblem.slug || selectedProblem.id)
                 setSelectedProblem(null)
-                onSelectProblem(slug)
               }}
             >
               Solve This Problem

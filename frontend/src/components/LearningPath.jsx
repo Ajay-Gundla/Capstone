@@ -1,16 +1,20 @@
 
 import { useStudentProblems } from '../context/StudentProblemsContext'
-import { submissions } from '../data/submissions'
 import './LearningPath.css'
 
 function LearningPath() {
-  const { problems, loading, error } = useStudentProblems()
+  const {
+    problems,
+    loading,
+    error,
+    progress,
+    progressLoading,
+    progressError
+  } = useStudentProblems()
 
-  // Find accepted submissions.
-  const solvedProblems = new Set(
-    submissions
-      .filter((submission) => submission.verdict === 'Accepted')
-      .map((submission) => submission.problem)
+  // Get successfully solved problem IDs from the database.
+  const solvedProblemIds = new Set(
+    progress?.solvedProblemIds || []
   )
 
   // Collect all unique topics.
@@ -31,7 +35,7 @@ function LearningPath() {
     )
 
     const solvedCount = topicProblems.filter(
-      (problem) => solvedProblems.has(problem.title)
+      (problem) => solvedProblemIds.has(problem.id)
     ).length
 
     const totalCount = topicProblems.length
@@ -55,7 +59,7 @@ function LearningPath() {
     (item) => !item.completed
   )
 
-  if (loading) {
+  if (loading || progressLoading) {
     return (
       <div className="learning-path-page">
         <p>Loading your learning path...</p>
@@ -63,10 +67,10 @@ function LearningPath() {
     )
   }
 
-  if (error) {
+  if (error || progressError) {
     return (
       <div className="learning-path-page">
-        <p>{error}</p>
+        <p>{error || progressError}</p>
       </div>
     )
   }
