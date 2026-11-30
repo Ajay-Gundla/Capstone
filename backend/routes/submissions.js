@@ -288,4 +288,59 @@ router.post('/submit', authenticateToken, async (req, res) => {
 })
 
 
+// Get the authenticated student's progress and submission history.
+router.get('/progress', authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== 'student') {
+      return res.status(403).json({
+        message: 'Only students can view progress'
+      })
+    }
+
+    // Fetch the student's actual submissions.
+    const submissionsResult = await pool.query(
+      `SELECT
+         s.id,
+         s.problem_id,
+         p.title AS problem,
+         p.difficulty,
+         s.language,
+         s.status AS verdict,
+         s.submitted_at AS date,
+         s.execution_time,
+         s.memory_used,
+         s.passed_test_cases,
+         s.total_test_cases
+       FROM submissions s
+       JOIN problems p ON p.id = s.problem_id
+       WHERE s.user_id = $1
+       ORDER BY s.submitted_at DESC`,
+      [req.user.id]
+    )
+
+    // Fetch problems successfully solved by this student.
+    const solvedResult = await pool.query(
+      `SELECT problem_id
+       FROM user_progress
+       WHERE user_id = $1 AND status = 'solved'`,
+      [req.user.id]
+    )
+
+    return res.status(200).json({
+      submissions: submissionsResult.rows,
+      solvedProblemIds: solvedResult.rows.map(
+        (row) => row.problem_id
+      )
+    })
+  } catch (error) {
+    console.error('Failed to fetch student progress:', error.message)
+
+    return res.status(500).json({
+      message: 'Failed to fetch student progress'
+    })
+  }
+})
+
+
+
 module.exports = router
