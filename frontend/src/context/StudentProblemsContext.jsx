@@ -1,13 +1,20 @@
 
-import { createContext, useContext, useEffect, useState } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState
+} from 'react'
 import axios from 'axios'
 
 const StudentProblemsContext = createContext(null)
 
-// Reuse the same request during React StrictMode's development remount.
 let cachedToken = null
 let cachedProblems = null
 let cachedProblemsPromise = null
+
+const API_URL = 'http://localhost:5001/api'
 
 const formatProblem = (problem) => {
   const examples = Array.isArray(problem.examples)
@@ -21,17 +28,11 @@ const formatProblem = (problem) => {
     tags: Array.isArray(problem.tags) ? problem.tags : [],
     examples,
     inputFormat:
-      problem.inputFormat ||
-      problem.input_format ||
-      '',
+      problem.inputFormat || problem.input_format || '',
     outputFormat:
-      problem.outputFormat ||
-      problem.output_format ||
-      '',
+      problem.outputFormat || problem.output_format || '',
     exampleInput:
-      problem.exampleInput ||
-      firstExample.input ||
-      '',
+      problem.exampleInput || firstExample.input || '',
     exampleOutput:
       problem.exampleOutput ||
       firstExample.expected_output ||
@@ -55,14 +56,11 @@ const fetchStudentProblems = (token) => {
     return cachedProblemsPromise
   }
 
-  const request = axios.get(
-    'http://localhost:5001/api/problems',
-    {
-      headers: {
-        Authorization: `Bearer ${token}`
-      }
+  const request = axios.get(`${API_URL}/problems`, {
+    headers: {
+      Authorization: `Bearer ${token}`
     }
-  )
+  })
     .then((response) => {
       const receivedProblems = Array.isArray(response.data)
         ? response.data
@@ -84,20 +82,98 @@ const fetchStudentProblems = (token) => {
     })
 
   cachedProblemsPromise = request
-
   return request
 }
 
-export function StudentProblemsProvider({ children, enabled = true }) {
+const fetchStudentProgress = async (token) => {
+  const response = await axios.get(
+    `${API_URL}/submissions/progress`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    }
+  )
+
+  return {
+    submissions: response.data.submissions || [],
+    solvedProblemIds: response.data.solvedProblemIds || []
+  }
+}
+
+export function StudentProblemsProvider({
+  children,
+  enabled = true
+}) {
   const [problems, setProblems] = useState(
     () => cachedProblems || []
   )
-  const [loading, setLoading] = useState(enabled && !cachedProblems)
+  const [progress, setProgress] = useState({
+    submissions: [],
+    solvedProblemIds: []
+  })
+  const [loading, setLoading] = useState(
+    enabled && !cachedProblems
+  )
+  const [progressLoading, setProgressLoading] = useState(enabled)
   const [error, setError] = useState('')
+  const [progressError, setProgressError] = useState('')
+
+  const refreshProgress = useCallback(async () => {
+    const token = localStorage.getItem('token')
+
+    if (!token) {
+      setProgressError('Please log in to load progress.')
+      return
+    }
+
+    try {
+      setProgressLoading(true)
+      setProgressError('')
+
+      const receivedProgress = await fetchStudentProgress(token)
+      setProgress(receivedProgress)
+    } catch (err) {
+      console.error('Failed to fetch student progress:', err)
+      setProgressError('Failed to load student progress.')
+    } finally {
+      setProgressLoading(false)
+    }
+  }, [])
+
+    const refreshProblems = useCallback(async () => {
+    const token = localStorage.getItem('token')
+
+    if (!token) {
+      setError('Please log in to load problems.')
+      return
+    }
+
+    try {
+      setLoading(true)
+      setError('')
+
+      // Invalidate the old cached problem list.
+      cachedToken = token
+      cachedProblems = null
+      cachedProblemsPromise = null
+
+      const receivedProblems = await fetchStudentProblems(token)
+      setProblems(receivedProblems)
+
+      return receivedProblems
+    } catch (err) {
+      console.error('Failed to refresh student problems:', err)
+      setError('Failed to refresh problems.')
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
   useEffect(() => {
     if (!enabled) {
       setLoading(false)
+      setProgressLoading(false)
       return
     }
 
@@ -105,15 +181,22 @@ export function StudentProblemsProvider({ children, enabled = true }) {
 
     if (!token) {
       setProblems([])
+      setProgress({
+        submissions: [],
+        solvedProblemIds: []
+      })
       setError('Please log in to load problems.')
       setLoading(false)
+      setProgressLoading(false)
       return
     }
 
     let active = true
 
     setLoading(!cachedProblems)
+    setProgressLoading(true)
     setError('')
+    setProgressError('')
 
     fetchStudentProblems(token)
       .then((receivedProblems) => {
@@ -134,14 +217,56 @@ export function StudentProblemsProvider({ children, enabled = true }) {
         }
       })
 
+    fetchStudentProgress(token)
+      .then((receivedProgress) => {
+        if (active) {
+          setProgress(receivedProgress)
+        }
+      })
+      .catch((err) => {
+        console.error('Failed to fetch student progress:', err)
+
+        if (active) {
+          setProgressError('Failed to load student progress.')
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setProgressLoading(false)
+        }
+      })
+
     return () => {
       active = false
     }
   }, [enabled])
 
+    useEffect(() => {
+    if (!enabled) return
+
+    const handleFocus = () => {
+      refreshProblems()
+    }
+
+    window.addEventListener('focus', handleFocus)
+
+    return () => {
+      window.removeEventListener('focus', handleFocus)
+    }
+  }, [enabled, refreshProblems])
+
   return (
     <StudentProblemsContext.Provider
-      value={{ problems, loading, error }}
+            value={{
+        problems,
+        loading,
+        error,
+        progress,
+        progressLoading,
+        progressError,
+        refreshProgress,
+        refreshProblems
+      }}
     >
       {children}
     </StudentProblemsContext.Provider>

@@ -1,18 +1,57 @@
 
 import { useState } from 'react'
-import { submissions } from '../data/submissions'
+import { useStudentProblems } from '../context/StudentProblemsContext'
 import './SubmissionHistory.css'
 
 function SubmissionHistory() {
   const [filter, setFilter] = useState('All')
 
-  const filteredSubmissions = submissions.filter((submission) =>
-    filter === 'All' || submission.verdict === filter
-  )
+  const {
+    progress,
+    progressLoading,
+    progressError
+  } = useStudentProblems()
+
+  const submissions = progress.submissions || []
+
+  const attemptCounts = {}
+
+  // Calculate the attempt number for each problem.
+  const filteredSubmissions = submissions
+    .map((submission) => {
+      const attemptNumber =
+        (attemptCounts[submission.problem_id] || 0) + 1
+
+      attemptCounts[submission.problem_id] = attemptNumber
+
+      return {
+        ...submission,
+        attempts: attemptNumber
+      }
+    })
+    .filter((submission) =>
+      filter === 'All' || submission.verdict === filter
+    )
 
   const acceptedCount = submissions.filter(
     (submission) => submission.verdict === 'Accepted'
   ).length
+
+  if (progressLoading) {
+    return (
+      <div className="submission-history">
+        <p>Loading submission history...</p>
+      </div>
+    )
+  }
+
+  if (progressError) {
+    return (
+      <div className="submission-history">
+        <p>{progressError}</p>
+      </div>
+    )
+  }
 
   return (
     <div className="submission-history">
@@ -73,7 +112,9 @@ function SubmissionHistory() {
                 <tr key={submission.id}>
                   <td>{submission.problem}</td>
                   <td>{submission.language}</td>
-                  <td>{submission.date}</td>
+                  <td>
+                    {new Date(submission.date).toLocaleString('en-IN')}
+                  </td>
                   <td>
                     <span
                       className={`verdict ${submission.verdict
