@@ -11,47 +11,90 @@ console.log(
 );
 
 // Common Gemini response handler with retry support
+
 async function generateAIResponse(prompt) {
-  const maxAttempts = 3;
+  const apiKey = process.env.GEMINI_API_KEY;
+  const model = process.env.GEMINI_MODEL?.trim();
+
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY is missing.");
+  }
+
+  if (!model) {
+    throw new Error("GEMINI_MODEL is missing.");
+  }
+
+const url =
+  `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+console.log("Sending request to model:", model);
+
+const maxAttempts = 3;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      // const response = await ai.models.generateContent({
-      //   model: process.env.GEMINI_MODEL,
-      //   contents: prompt,
-      const model = process.env.GEMINI_MODEL?.trim();
+      console.log(`Gemini request attempt ${attempt}/${maxAttempts}`);
 
-if (!model) {
-  throw new Error("GEMINI_MODEL is missing from backend/.env");
-}
-
-console.log("Using Gemini model:", JSON.stringify(model));
-
-const response = await ai.models.generateContent({
-  model,
-  contents: prompt,
-
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [{ text: prompt }],
+            },
+          ],
+        }),
+        signal: AbortSignal.timeout(45000),
       });
 
-      return response.text;
+      const data = await response.json();
+
+      if (!response.ok) {
+        const message =
+          data.error?.message || "Gemini API request failed.";
+
+        const error = new Error(message);
+        error.status = response.status;
+        throw error;
+      }
+
+      const answer =
+        data.candidates?.[0]?.content?.parts
+          ?.map(part => part.text || "")
+          .join("");
+
+      if (!answer) {
+        throw new Error("Gemini returned an empty response.");
+      }
+
+      console.log("Gemini response received successfully.");
+
+      return answer;
+
     } catch (error) {
-      const errorMessage = error.message || "";
+      console.error("Gemini request failed:", error.message);
 
-      const isTemporary =
-        errorMessage.includes("503") ||
-        errorMessage.includes("UNAVAILABLE") ||
-        errorMessage.includes("429") ||
-        errorMessage.includes("RESOURCE_EXHAUSTED");
+      const isQuotaExceeded =
+  error.message?.toLowerCase().includes("quota") ||
+  error.message?.toLowerCase().includes("daily limit");
 
-      if (!isTemporary || attempt === maxAttempts) {
+  const retryable =
+    !isQuotaExceeded &&
+    (!error.status ||
+      error.status === 429 ||
+      error.status >= 500);
+
+      if (!retryable || attempt === maxAttempts) {
         throw error;
       }
 
       const delay = attempt * 3000;
 
-      console.log(
-        `Gemini retry ${attempt}/${maxAttempts} in ${delay / 1000} seconds`
-      );
+      console.log(`Retrying in ${delay / 1000} seconds...`);
 
       await new Promise(resolve => setTimeout(resolve, delay));
     }
@@ -59,6 +102,7 @@ const response = await ai.models.generateContent({
 
   throw new Error("Gemini failed after multiple attempts.");
 }
+
 
 // 1. General AI Assistant
 async function askGemini(question) {
