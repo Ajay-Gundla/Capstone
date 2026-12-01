@@ -22,3 +22,13 @@ Install dependencies with `npm install`.
 Start the development server with `npm run dev`.
 
 Create a production build with `npm run build`.
+
+## Backend API URL
+
+Copy `.env.example` to `.env` for local development and set `VITE_API_URL` to
+the backend origin, such as `http://localhost:5001`.
+
+For Render, set `VITE_API_URL` in the frontend service's environment variables
+to the deployed backend origin, such as `https://your-backend.onrender.com`.
+Do not include `/api`; the frontend adds that path automatically. Vite reads
+this value at build time, so redeploy the frontend after changing it.

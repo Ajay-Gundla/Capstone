@@ -1,12 +1,13 @@
 
 import { useState } from 'react'
 import axios from 'axios'
+import { API_URL } from '../config/api'
 import CodeEditor from '../components/CodeEditor'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import './AIPlayground.css'
 
-const AI_API = 'http://localhost:5001/api/ai'
+const AI_API = `${API_URL}/ai`
 
 function AIPlayground({ onBack }) {
   const [problem, setProblem] = useState(

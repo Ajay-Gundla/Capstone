@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react'
 import ProblemDescription from '../components/ProblemDescription'
 import CodeEditor from '../components/CodeEditor'
 import OutputPanel from '../components/OutputPanel'
+import { API_URL } from '../config/api'
 import './StudentWorkspace.css'
 import { useStudentProblems } from '../context/StudentProblemsContext'
 
-const API_URL = 'http://localhost:5001/api/submissions'
-const AI_API = 'http://localhost:5001/api/ai'
+const SUBMISSIONS_API = `${API_URL}/submissions`
+const AI_API = `${API_URL}/ai`
 
 function StudentWorkspace({ problemSlug }) {
   const { refreshProgress } = useStudentProblems()
@@ -81,7 +82,7 @@ function StudentWorkspace({ problemSlug }) {
 
     try {
       const response = await axios.post(
-        `${API_URL}/run`,
+        `${SUBMISSIONS_API}/run`,
         {
           sourceCode: code,
           language,
@@ -133,7 +134,7 @@ function StudentWorkspace({ problemSlug }) {
 
     try {
       const response = await axios.post(
-        `${API_URL}/submit`,
+        `${SUBMISSIONS_API}/submit`,
         {
           problemId: problemData.id,
           sourceCode: code,

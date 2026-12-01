@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import axios from 'axios'
+import { API_URL } from '../config/api'
 import './Login.css'
 
 function Login({ onLogin, onShowRegister }) {
@@ -12,12 +13,10 @@ function Login({ onLogin, onShowRegister }) {
     e.preventDefault()
 
     try {
-      const API_URL = import.meta.env.VITE_API_URL
-
-const response = await axios.post(
-  `${API_URL}/api/auth/login`,
-  { email, password }
-)
+      const response = await axios.post(
+        `${API_URL}/auth/login`,
+        { email, password }
+      )
 
       localStorage.setItem('token', response.data.token)
       localStorage.setItem('user', JSON.stringify(response.data.user))
