@@ -54,5 +54,4 @@ Rather than simply showing the correct answer to a coding problem, we want to he
 - Supporting collaborative coding.
 
 ## Project Status
-
-This project is developed as part of our Full stack understanding.
+This project is still under development.
