@@ -55,4 +55,4 @@ Rather than simply showing the correct answer to a coding problem, we want to he
 
 ## Project Status
 
-This project is developed as part of our Capstone Project.
+This project is developed as part of our Full stack understanding.
