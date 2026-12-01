@@ -24,8 +24,10 @@ function Register({ onLogin, onShowLogin }) {
     e.preventDefault()
 
     try {
+      const API_URL = import.meta.env.VITE_API_URL
+        
       const response = await axios.post(
-        'http://localhost:5001/api/auth/register',
+        `${API_URL}/api/auth/register`,
         form
       )
 
