@@ -1,11 +1,11 @@
 
-const JUDGE0_URL = 'https://ce.judge0.com'
+const JUDGE0_URL = 'https://api.onlinecompilers.com'
 
 const LANGUAGE_IDS = {
-  python: 100,
-  javascript: 102,
-  cpp: 105,
-  java: 91
+  python: 71,
+  javascript: 63,
+  cpp: 54,
+  java: 62
 }
 
 async function executeCode({ sourceCode, language, stdin = '' }) {
@@ -36,7 +36,8 @@ async function executeCode({ sourceCode, language, stdin = '' }) {
   )
 
   if (!response.ok) {
-    throw new Error(`Judge0 request failed: ${response.status}`)
+    const errorBody = await response.text()
+    throw new Error(`Judge0 request failed: ${response.status} - ${errorBody}`)
   }
 
   return response.json()
@@ -46,5 +47,3 @@ module.exports = {
   executeCode,
   LANGUAGE_IDS
 }
-
-
