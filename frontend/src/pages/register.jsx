@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import axios from 'axios'
+import { API_URL } from '../config/api'
 import './Register.css'
 
 function Register({ onLogin, onShowLogin }) {
@@ -24,10 +25,8 @@ function Register({ onLogin, onShowLogin }) {
     e.preventDefault()
 
     try {
-      const API_URL = import.meta.env.VITE_API_URL
-        
       const response = await axios.post(
-        `${API_URL}/api/auth/register`,
+        `${API_URL}/auth/register`,
         form
       )
 

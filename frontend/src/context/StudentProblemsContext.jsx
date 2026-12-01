@@ -7,14 +7,13 @@ import {
   useState
 } from 'react'
 import axios from 'axios'
+import { API_URL } from '../config/api'
 
 const StudentProblemsContext = createContext(null)
 
 let cachedToken = null
 let cachedProblems = null
 let cachedProblemsPromise = null
-
-const API_URL = 'http://localhost:5001/api'
 
 const formatProblem = (problem) => {
   const examples = Array.isArray(problem.examples)

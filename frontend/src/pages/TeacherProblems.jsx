@@ -1,8 +1,9 @@
 
 import { useEffect, useState } from 'react'
+import { API_URL } from '../config/api'
 import './TeacherProblems.css'
 
-const API_URL = 'http://localhost:5001/api/problems'
+const PROBLEMS_API_URL = `${API_URL}/problems`
 
 const createTestCase = () => ({
   id: Date.now() + Math.random(),
@@ -90,7 +91,7 @@ function TeacherProblems() {
     try {
       setLoading(true)
 
-      const response = await fetch(`${API_URL}/manage/all`, {
+      const response = await fetch(`${PROBLEMS_API_URL}/manage/all`, {
         headers: getHeaders()
       })
 
@@ -236,8 +237,8 @@ function TeacherProblems() {
       const isEditing = editingId !== null
 
       const url = isEditing
-        ? `${API_URL}/${editingId}`
-        : API_URL
+        ? `${PROBLEMS_API_URL}/${editingId}`
+        : PROBLEMS_API_URL
 
       const response = await fetch(url, {
         method: isEditing ? 'PUT' : 'POST',
@@ -347,7 +348,7 @@ function TeacherProblems() {
 
     try {
       const response = await fetch(
-        `${API_URL}/${deleteTarget.id}`,
+        `${PROBLEMS_API_URL}/${deleteTarget.id}`,
         {
           method: 'DELETE',
           headers: getHeaders()
@@ -379,7 +380,7 @@ function TeacherProblems() {
 
     try {
       const response = await fetch(
-        `${API_URL}/${problem.id}/status`,
+        `${PROBLEMS_API_URL}/${problem.id}/status`,
         {
           method: 'PATCH',
           headers: getHeaders(),

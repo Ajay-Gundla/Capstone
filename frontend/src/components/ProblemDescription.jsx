@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import axios from 'axios'
+import { API_URL } from '../config/api'
 import './ProblemDescription.css'
 
 function ProblemDescription({ problemSlug, onProblemLoaded }) {
@@ -17,7 +18,7 @@ function ProblemDescription({ problemSlug, onProblemLoaded }) {
         const token = localStorage.getItem('token')
 
         const response = await axios.get(
-          `http://localhost:5001/api/problems/${problemSlug}`,
+          `${API_URL}/problems/${problemSlug}`,
           {
             headers: {
               Authorization: `Bearer ${token}`
