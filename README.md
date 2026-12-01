@@ -25,7 +25,6 @@ We wanted to build something that goes beyond just solving coding questions and 
 - Node.js – Backend
 - Express.js – Backend framework
 - PostgreSQL – Database
-- Prisma – ORM
 - Gemini API – AI integration
 - JWT – Authentication
 
